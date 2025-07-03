@@ -1,0 +1,22 @@
+{
+    "manifest_version": 3,
+    "name": "Pinyin Tool",
+    "description": "Provide pinyin/translation for Chinese text",
+    "version": "1.0",
+    "permissions": ["activeTab", "offscreen"],
+    "action": {
+        "default_popup": "pomodoro.html",
+        "default_title": "Pinyin Tool",
+        "default_icon": {}
+    },
+    "background": {
+        "service_worker": "service-worker.js",
+        "type": "module"
+    },
+    "content_scripts": [
+        {
+            "matches": ["<all_urls>"],
+            "js": ["content-script.js"]
+        }
+    ]
+}
