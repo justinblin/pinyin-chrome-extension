@@ -4,15 +4,8 @@
     "description": "Provide pinyin/translation for Chinese text",
     "version": "1.0",
     "permissions": ["activeTab", "offscreen", "storage", "scripting"],
-    "web_accessible_resources": [{
-        "resources": ["pinyin-pro.min.js"],
-        "matches": []
-    }],
-    "content_security_policy": {
-        "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
-    },
     "action": {
-        "default_popup": "pomodoro.html",
+        "default_popup": "./popup/popup.html",
         "default_title": "Pinyin Tool",
         "default_icon": {}
     },
