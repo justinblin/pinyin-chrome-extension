@@ -1,10 +1,24 @@
 // make this run on a loop whenever the popup is open
 
+let chinese_text = '';
+let pinyin_text = '';
+let segments = '';
+let english_text = '';
+
 chrome.runtime.sendMessage(
     {
         'from': 'popup'
     },
-    ({response}) => { // the curly braces unpack the object AKA obj.response -> response
-        console.log('popup received response:\n' + response)
+    (response) => { // the curly braces unpack the object AKA obj.response -> response
+        console.log('popup received response:');
+        console.log(response);
+
+        chinese_text = response.chinese_text;
+        pinyin_text = response.pinyin_text;
+        segments = response.segments;
+        english_text = response.english_text;
+
+        document.getElementById('chinese-text').textContent = chinese_text;
+        document.getElementById('pinyin-text').textContent = pinyin_text;
     }
 );

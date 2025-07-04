@@ -1,35 +1,53 @@
+import {pinyin, addDict, segment} from '/node_modules/pinyin-pro/dist/index.mjs';
+import ModernChineseDict from '/node_modules/@pinyin-pro/data/dist/modern.mjs';
+
+addDict(ModernChineseDict);
+
 console.log('start running background service worker');
 
-let chinese = '';
+let chinese_text = '';
+let pinyin_text = '';
+let segments = '';
+let english_text = '';
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
     console.log(message);
 
     if (message.from == 'content-script') {
-        chinese = message.selectedText
+        chinese_text = message.selectedText;
+        pinyin_text = chinese_text;
+        segments = segment(message.selectedText); // seperate by each chinese phrase
+        english_text = '';
+
+        // try to do pinyin only on the chinese text AKA preserve english text
+        for (let idx = 0; idx < segments.length; idx++) {
+            if (segments[idx].origin != segments[idx].result) { // if the current phrase IS chinese AKA pinyin returns smth different
+                let temp = segments[idx].result+' '
+                if (idx != 0 && segments[idx-1].origin == segments[idx-1].result) { // if the prev space was english, add a space in front (always add a space behind for all the chinese)
+                    temp = ' '+segments[idx].result+' '
+                }
+
+                pinyin_text = pinyin_text.replace(segments[idx].origin, temp);
+            }
+        }
+
         sendResponse({
             'response': 'selected text successfully stored'
         });
     }
     else if (message.from == 'popup') {
         sendResponse({
-            'response': chinese
+            'response': 'sending chinese and pinyin',
+            'chinese_text': chinese_text,
+            'pinyin_text': pinyin_text,
+            'segments': segments,
+            'english_text': english_text
         });
     }
     else {
         throw new Error('service worker received message from unknown origin');
     }
-
-    // RESPONSE TO POPUP SHOULD BE SMTH MORE LIKE THIS ONCE THE TRANSLATION AND PINYIN ARE UP
-    // chrome.runtime.sendMessage(
-    //     {
-    //         'from': 'service-worker',
-    //         'chinese': '你好',
-    //         'pinyin': 'ni3 hao3',
-    //         'english': 'Hello'
-    //     }
-    // );
     
     return true; // keep connection open until send response (only for async? doesn't seem necessary for mine but keep anyway)
 })
