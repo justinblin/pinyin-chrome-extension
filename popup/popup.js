@@ -1,7 +1,10 @@
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    console.log('chinese: ' + message.chinese);
-    console.log('pinyin: ' + message.pinyin);
-    console.log('english: ' + message.english);
-    
-    return true; // keep connection open until send response (only for async? doesn't seem necessary for mine but keep anyway)
-})
+// make this run on a loop whenever the popup is open
+
+chrome.runtime.sendMessage(
+    {
+        'from': 'popup'
+    },
+    ({response}) => { // the curly braces unpack the object AKA obj.response -> response
+        console.log('popup received response:\n' + response)
+    }
+);
