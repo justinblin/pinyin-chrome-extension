@@ -5,24 +5,56 @@
         <meta charset="utf-8">
         <style>
             body {
-                width: 500px;
+                width: 400px;
+                margin: 0;
+                font-size: 15px;
+                background-color: rgb(255, 255, 255);
+            }
+            h4 {
+                margin: 0;
+                padding: 10px 17px 10px 17px;
+                background-color: rgb(255, 105, 105);
+                color: rgb(255, 255, 255);
+                border-radius: 3px;
+            }
+
+            .notice {
+                font-size: 11px;
+                margin: 7px;
+            }
+            .text-translation-box {
+                margin: 7px 8px 7px 20px;
+            }
+            .has-chinese {
+                font-size: 16px;
+            }
+
+            #all-text-container {
+                margin: 20px 15px 13px 15px;
             }
         </style>
 
         <link rel="stylesheet" href="">
     </head>
     <body>
-        <div>Chinese:</div>
-        <div id="chinese-text"></div>
+        <div id="all-text-container">
+            <h4 class="has-chinese">中文:</h4>
+            <div class="text-translation-box has-chinese" id="chinese-text"></div>
+
+            <br>
+
+            <h4>PīnYīn:</h4>
+            <div class="text-translation-box" id="pinyin-text"></div>
+
+            <br>
+
+            <h4>English:</h4>
+            <div class="text-translation-box" id="english-text"></div>
+        </div>
 
         <br>
 
-        <div>Pinyin:</div>
-        <div id="pinyin-text"></div>
-
-        <br>
-
-        <div>Toggle "Ctrl+Shift+Q"</div>
+        <div class="notice">Toggle "Ctrl+Shift+Q"</div>
 
         <!--For Chrome Extensions, JS has to be in seperate files, not embedded scripts-->
         <script src="popup.js"></script>

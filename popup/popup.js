@@ -20,5 +20,6 @@ chrome.runtime.sendMessage(
 
         document.getElementById('chinese-text').textContent = chinese_text;
         document.getElementById('pinyin-text').textContent = pinyin_text;
+        document.getElementById('english-text').textContent = english_text;
     }
 );

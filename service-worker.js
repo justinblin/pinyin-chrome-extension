@@ -5,10 +5,10 @@ addDict(ModernChineseDict);
 
 console.log('start running background service worker');
 
-let chinese_text = '';
-let pinyin_text = '';
+let chinese_text = '例子';
+let pinyin_text = 'lìzi';
 let segments = '';
-let english_text = '';
+let english_text = 'Example';
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         chinese_text = message.selectedText;
         pinyin_text = chinese_text;
         segments = segment(message.selectedText); // seperate by each chinese phrase
-        english_text = '';
+        english_text = 'example english';
 
         // try to do pinyin only on the chinese text AKA preserve english text
         for (let idx = 0; idx < segments.length; idx++) {
