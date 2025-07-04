@@ -18,5 +18,13 @@
             "matches": ["<all_urls>"],
             "js": ["content-script.js"]
         }
-    ]
+    ],
+    "commands": {
+        "_execute_action": {
+            "suggested_key": {
+                "windows": "Ctrl+Shift+Q",
+                "mac": "Command+Shift+Q"
+            }
+        }
+    }
 }
