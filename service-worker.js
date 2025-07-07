@@ -1,6 +1,49 @@
 import {pinyin, addDict, segment} from '/node_modules/pinyin-pro/dist/index.mjs';
 import ModernChineseDict from '/node_modules/@pinyin-pro/data/dist/modern.mjs';
 
+
+let finalURL = new URL('https://api.cognitive.microsofttranslator.com/translate'); // need to add the 'translate' and params
+finalURL.search = new URLSearchParams({
+    'api-version': '3.0',
+    'from': 'zh',
+    'to': 'en'
+}).toString();
+let location = "eastasia";
+
+function generateTraceId() {
+    const timestamp = Date.now().toString(16);
+    const random = Math.random().toString(16).substring(2);
+    return `${timestamp}-${random}`.substring(0, 36);
+}
+
+async function translateText(text) {
+    console.log('start translate');
+    try {
+        const response = await fetch(finalURL, {
+            method: 'POST',
+            headers: {
+                'Ocp-Apim-Subscription-Key': key,
+                'Ocp-Apim-Subscription-Region': location,
+                'Content-type': 'application/json',
+                'X-ClientTraceId': generateTraceId()
+            },
+            body: JSON.stringify([{
+                text: text
+            }])
+        });
+        const raw_data = await response.json();
+        const returnedJson = await JSON.stringify(raw_data, null, 4)
+        const translatedText = raw_data[0].translations[0].text
+        console.log(`returned json: ${returnedJson}`);
+        console.log(`translated text: ${translatedText}`);
+        return translatedText;
+    }
+    catch (e) {
+        console.log(`Error: ${e}`)
+        throw e;
+    }
+}
+
 addDict(ModernChineseDict);
 
 console.log('start running background service worker');

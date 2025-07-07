@@ -2,5 +2,15 @@
   "dependencies": {
     "@pinyin-pro/data": "^1.2.0",
     "pinyin-pro": "^3.26.0"
-  }
+  },
+  "name": "pinyin-chrome-extension",
+  "version": "1.0.0",
+  "description": "1. Content script detects when a user chooses some text\r     Somehow detect if it's chinese text, maybe only run when the user click the extension icon\r     Send the text to the background service worker\r         Start with having a text input in the popup\r         Eventually work to just user selecting text?\r 2. Background service worker does the pinyin conversion\r     Send the converted pinyin and original text to the popup\r 3. Popup displays the pinyin and text\r     Have a how-to-use page in the popup",
+  "main": "test.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC"
 }
