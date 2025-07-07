@@ -10,13 +10,13 @@ finalURL.search = new URLSearchParams({
 }).toString();
 let location = "eastasia";
 
-function generateTraceId() {
+function generateTraceId() { // unique identifier, can't use uuid module bcs weird conflicts with Node.js vs Chrome Extensions
     const timestamp = Date.now().toString(16);
     const random = Math.random().toString(16).substring(2);
     return `${timestamp}-${random}`.substring(0, 36);
 }
 
-async function translateText(text) {
+async function translateText(text) { // can't use axios to access azure translator bcs Node.js vs Chrome Extension conflicts
     console.log('start translate');
     try {
         const response = await fetch(finalURL, {
@@ -52,6 +52,7 @@ let chinese_text = '例子';
 let pinyin_text = 'lìzi';
 let segments = '';
 let english_text = 'Example';
+let hasChinese = false;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
@@ -61,17 +62,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         chinese_text = message.selectedText;
         pinyin_text = chinese_text;
         segments = segment(message.selectedText); // seperate by each chinese phrase
-        english_text = 'example english';
 
         // try to do pinyin only on the chinese text AKA preserve english text
         for (let idx = 0; idx < segments.length; idx++) {
-            if (segments[idx].origin != segments[idx].result) { // if the current phrase IS chinese AKA pinyin returns smth different
+            if (segments[idx].origin != segments[idx].result) { // if the current section IS chinese AKA pinyin returns smth different
                 let temp = segments[idx].result+' '
                 if (idx != 0 && segments[idx-1].origin == segments[idx-1].result) { // if the prev space was english, add a space in front (always add a space behind for all the chinese)
                     temp = ' '+segments[idx].result+' '
                 }
 
-                pinyin_text = pinyin_text.replace(segments[idx].origin, temp);
+                pinyin_text = pinyin_text.replace(segments[idx].origin, temp); // put the pinyin in the right place
+
+                hasChinese = true;
             }
         }
 
@@ -80,13 +82,23 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         });
     }
     else if (message.from == 'popup') {
-        sendResponse({
-            'response': 'sending chinese and pinyin',
-            'chinese_text': chinese_text,
-            'pinyin_text': pinyin_text,
-            'segments': segments,
-            'english_text': english_text
-        });
+        (async () => { // make the sure it doesn't send the english to the popup before translation is finished
+            // only translate if detect Chinese text, otherwise don't waste the tokens
+            if (hasChinese == true) {
+                english_text = await translateText(chinese_text);
+            }
+            else {
+                english_text = chinese_text;
+            }
+
+            sendResponse({
+                'response': 'sending chinese and pinyin',
+                'chinese_text': chinese_text,
+                'pinyin_text': pinyin_text,
+                'segments': segments,
+                'english_text': english_text
+            });
+        })();
     }
     else {
         throw new Error('service worker received message from unknown origin');
