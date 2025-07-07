@@ -1,6 +1,8 @@
 import {pinyin, addDict, segment} from '/node_modules/pinyin-pro/dist/index.mjs';
 import ModernChineseDict from '/node_modules/@pinyin-pro/data/dist/modern.mjs';
+import azure_translation_api_key from '/API_KEY.js';
 
+let key = azure_translation_api_key;
 
 let finalURL = new URL('https://api.cognitive.microsofttranslator.com/translate'); // need to add the 'translate' and params
 finalURL.search = new URLSearchParams({
@@ -48,11 +50,12 @@ addDict(ModernChineseDict);
 
 console.log('start running background service worker');
 
-let chinese_text = '例子';
-let pinyin_text = 'lìzi';
+let chinese_text = '没有选择任何内容';
+let pinyin_text = 'méiyǒu xuǎnzé rènhé nèiróng';
 let segments = '';
-let english_text = 'Example';
-let hasChinese = false;
+let english_text = ''; // forced it to finish translating right before info can be sent to popup so it won't send empty english
+    // also this way it won't translate selected text if you don't open the extension to read it, saving tokens
+let hasChinese = true;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
@@ -64,6 +67,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         segments = segment(message.selectedText); // seperate by each chinese phrase
 
         // try to do pinyin only on the chinese text AKA preserve english text
+        hasChinese = false;
         for (let idx = 0; idx < segments.length; idx++) {
             if (segments[idx].origin != segments[idx].result) { // if the current section IS chinese AKA pinyin returns smth different
                 let temp = segments[idx].result+' '
@@ -82,7 +86,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         });
     }
     else if (message.from == 'popup') {
-        (async () => { // make the sure it doesn't send the english to the popup before translation is finished
+        (async () => { // make the sure it doesn't send the english var to the popup before translation is finished
             // only translate if detect Chinese text, otherwise don't waste the tokens
             if (hasChinese == true) {
                 english_text = await translateText(chinese_text);
