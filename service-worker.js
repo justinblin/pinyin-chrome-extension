@@ -1,5 +1,7 @@
 import {pinyin, addDict, segment} from '/node_modules/pinyin-pro/dist/index.mjs';
 import ModernChineseDict from '/node_modules/@pinyin-pro/data/dist/modern.mjs';
+addDict(ModernChineseDict);
+
 import azure_translation_api_key from '/API_KEY.js';
 
 let key = azure_translation_api_key;
@@ -46,8 +48,6 @@ async function translateText(text) { // can't use axios to access azure translat
     }
 }
 
-addDict(ModernChineseDict);
-
 console.log('start running background service worker');
 
 let chinese_text = '没有选择任何内容';
@@ -56,7 +56,17 @@ let segments = '';
 let english_text = 'Nothing was selected'; // forced it to finish translating right before info can be sent to popup so it won't send empty english
     // also this way it won't translate selected text if you don't open the extension to read it, saving tokens
 let hasChinese = true;
-let cacheIndex = 0;
+let cacheIndex = 0; // store/retrieve cache index so it doesn't reset if the service worker goes to sleep or the extension resets
+(async () => {
+    cacheIndex = await chrome.storage.local.get('cacheIndex');
+    cacheIndex = cacheIndex.cacheIndex;
+    if (cacheIndex === undefined) {
+        cacheIndex = 0;
+    }
+    else {
+        console.log(`retrieved cache index ${cacheIndex} from storage`);
+    }
+})();
 const cacheLimit = 500;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -131,6 +141,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                     console.log(`cached chinese_${chinese_text}: ${english_text}`);
                     cacheIndex++;
                     cacheIndex %= cacheLimit;
+
+                    await chrome.storage.local.set({
+                        'cacheIndex': cacheIndex
+                    })
                 }
             }
             else {

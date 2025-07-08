@@ -10,13 +10,18 @@
 
 TODO
 
+SOME weired stuff with cache index retrieval not in order?
+
 - ~~Do the english translation~~
     - Add a function to translate the whole page and replace the html on the page
     - ~~Cache the previous translations so it doesn't have to retranslate every time the popup opens~~
         - ~~Stick it in the chrome storage? How fast is it to access from there?~~
         - ~~Use 2 linked dictionaries, dictA (keyA: valA/keyB) dict B (keyB/valA: valB)~~
             - ~~Allows use cache idx to get chinese text and english translation while still allowing direct chinese -> english pair~~
+            - Could potentially work on idx->(chinese and english), chinese->english, english->chinese
+                - allows bidirectional cached translation while still being able to use idx
         - ~~Replace oldest pair using circular cache idx (0-499 then start back at 0)~~
+            - Using it doesn't refresh it in the cache, so each translation will last in the cache for 500 rounds before being replaced
 - Then work on how the popup displays
     - ~~Have a shortcut to open the popup instead of having to click it each time~~
     - ~~Make it prettier~~
