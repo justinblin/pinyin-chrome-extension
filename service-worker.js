@@ -36,7 +36,7 @@ async function translateText(text) { // can't use axios to access azure translat
             }])
         });
         const raw_data = await response.json();
-        const returnedJson = await JSON.stringify(raw_data, null, 4)
+        const returnedJson = JSON.stringify(raw_data, null, 4)
         const translatedText = raw_data[0].translations[0].text
         console.log(`returned json: ${returnedJson}`);
         console.log(`translated text: ${translatedText}`);
