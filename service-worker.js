@@ -53,9 +53,11 @@ console.log('start running background service worker');
 let chinese_text = '没有选择任何内容';
 let pinyin_text = 'méiyǒu xuǎnzé rènhé nèiróng';
 let segments = '';
-let english_text = ''; // forced it to finish translating right before info can be sent to popup so it won't send empty english
+let english_text = 'Nothing was selected'; // forced it to finish translating right before info can be sent to popup so it won't send empty english
     // also this way it won't translate selected text if you don't open the extension to read it, saving tokens
 let hasChinese = true;
+let cacheIndex = 0;
+const cacheLimit = 500;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
@@ -88,11 +90,52 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     else if (message.from == 'popup') {
         (async () => { // make the sure it doesn't send the english var to the popup before translation is finished
             // only translate if detect Chinese text, otherwise don't waste the tokens
+
+            // if the text has chinese
+                // check if the current translation is in the cache (500 recent translations)
+                    // use the cache
+                // if not in the cache
+                    // do the translation
+                    // add the translated text to the cache
+            // if not, just send the original text to the popup
+
             if (hasChinese == true) {
-                english_text = await translateText(chinese_text);
+                let cachedTranslation = await chrome.storage.local.get(`chinese_${chinese_text}`);
+                cachedTranslation = cachedTranslation[`chinese_${chinese_text}`];
+
+                // maybe could check length of returned object?
+                if (cachedTranslation !== undefined) { // if we found it in the cache
+                    english_text = cachedTranslation;
+                    console.log(`found cached translation chinese_${chinese_text} : ${english_text}`)
+                }
+                else { // if it's not in the cache, need to translate
+                    // clear the old chinese -> english pair
+                    let oldChinese = await chrome.storage.local.get(`idx_${cacheIndex}`);
+                    oldChinese = oldChinese[`idx_${cacheIndex}`];
+                    if (oldChinese !== undefined) {
+                        await chrome.storage.local.remove(`chinese_${oldChinese}`);
+                        console.log(`deleted old pair chinese_${oldChinese} to english`);
+                    }
+
+                    // replace old idx -> chinese pair w/ new pair
+                    english_text = await translateText(chinese_text);
+                    await chrome.storage.local.set({
+                        [`idx_${cacheIndex}`]:chinese_text
+                    });
+                    console.log(`cached idx_${cacheIndex}: ${chinese_text}`);
+
+                    // add new chinese -> english pair
+                    await chrome.storage.local.set({
+                        [`chinese_${chinese_text}`]:english_text
+                    });
+                    console.log(`cached chinese_${chinese_text}: ${english_text}`);
+                    cacheIndex++;
+                    cacheIndex %= cacheLimit;
+                }
             }
             else {
                 english_text = chinese_text;
+                console.log(`no chinese detected in "${chinese_text}"`)
             }
 
             sendResponse({
