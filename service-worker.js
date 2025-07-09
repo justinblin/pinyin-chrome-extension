@@ -53,7 +53,7 @@ console.log('start running background service worker');
 let chinese_text = '没有选择任何内容';
 let pinyin_text = 'méiyǒu xuǎnzé rènhé nèiróng';
 let segments = '';
-let english_text = 'Nothing was selected'; // forced it to finish translating right before info can be sent to popup so it won't send empty english
+let english_text = ''; // forced it to finish translating right before info can be sent to popup so it won't send empty english
     // also this way it won't translate selected text if you don't open the extension to read it, saving tokens
 let hasChinese = true;
 let cacheIndex = 0; // store/retrieve cache index so it doesn't reset if the service worker goes to sleep or the extension resets
@@ -73,7 +73,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
     console.log(message);
 
-    if (message.from == 'content-script') {
+    if (message.task === 'store selected text') {
         chinese_text = message.selectedText;
         pinyin_text = chinese_text;
         segments = segment(message.selectedText); // seperate by each chinese phrase
@@ -97,7 +97,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             'response': 'selected text successfully stored'
         });
     }
-    else if (message.from == 'popup') {
+    else if (message.task === 'popup') {
         (async () => { // make the sure it doesn't send the english var to the popup before translation is finished
             // only translate if detect Chinese text, otherwise don't waste the tokens
 
@@ -161,9 +161,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             });
         })();
     }
+    else if (message.task === 'store all text') {
+        
+    }
     else {
-        throw new Error('service worker received message from unknown origin');
+        throw new Error('service worker received unknown message');
     }
     
-    return true; // keep connection open until send response (only for async? doesn't seem necessary for mine but keep anyway)
+    return true; // keep connection open until send response (only for async?)
 })

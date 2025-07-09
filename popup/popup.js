@@ -7,7 +7,8 @@ let english_text = '';
 
 chrome.runtime.sendMessage(
     {
-        'from': 'popup'
+        'from': 'popup',
+        'task': 'popup'
     },
     (response) => { // the curly braces unpack the object AKA obj.response -> response
         console.log('popup received response:');
