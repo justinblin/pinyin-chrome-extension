@@ -68,18 +68,11 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log(message);
 
     if (message.task === 'get all text') {
-        if (textList.length < 200) {
-            sendResponse({
-                'response': 'retrieving all text',
-                'textList': textList,
-                'allHTML': document.body.innerHTML
-            });
-        }
-        else {
-            sendResponse({
-                'response': 'failed retrieving all text, too large'
-            })
-        }
+        sendResponse({
+            'response': 'retrieving all text',
+            'textList': textList,
+            'allHTML': document.body.innerHTML
+        });
     }
     else if (message.task === 'display translated html') {
         // replace the translated text onto the screen

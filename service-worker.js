@@ -170,73 +170,81 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         })();
     }
     else if (message.task === 'translate page' && message.from === 'popup') {
-        try {(async () => {
-            // popup send message here (set popup to 'loading...')
-                // here send message to content script
-                    // content script respond with allText
-                    // here translate allText and replace in the html
-                // here send another message to content script
-                    // content script display translated text
-                    // content script respond OK
-                // here respond OK to popup (tell popup stop 'loading...')
+        (async () => {
+            try {
+                // popup send message here (set popup to 'loading...')
+                    // here send message to content script
+                        // content script respond with allText
+                        // here translate allText and replace in the html
+                    // here send another message to content script
+                        // content script display translated text
+                        // content script respond OK
+                    // here respond OK to popup (tell popup stop 'loading...')
 
-            let queryOptions = { active: true, lastFocusedWindow: true };
-            let [activeTab] = await chrome.tabs.query(queryOptions); // brackets are for unpacking, like the braces for objects
+                let queryOptions = { active: true, lastFocusedWindow: true };
+                let [activeTab] = await chrome.tabs.query(queryOptions); // brackets are for unpacking, like the braces for objects
 
-            let response = await chrome.tabs.sendMessage(activeTab.id, {
-                'from': 'service-worker',
-                'task': 'get all text'
-            });
-
-            let textList = response.textList;
-            // console.log(textList);
-            let translatedTextList = []; // list of cached or translated (not include text w/o chinese)
-            for (let idx = 0; idx < textList.length; idx++) {
-                // check if current in textList has chinese
-                let segments = segment(textList[idx]);
-                let hasChinese = false;
-                segments.forEach((elem) => {
-                    if (elem.origin !== elem.result) {
-                        hasChinese = true;
-                    }
+                let response = await chrome.tabs.sendMessage(activeTab.id, {
+                    'from': 'service-worker',
+                    'task': 'get all text'
                 });
 
-                let currEnglishText = '';
-                if (hasChinese) { // if the current has chinese
-                    currEnglishText = await checkCacheTranslateText(textList[idx]);
-                    translatedTextList.push([textList[idx], currEnglishText]);
+                let textList = response.textList;
+
+                if (textList.length > 200) {
+                    console.log(`requested ${textList.length} text nodes`)
+                    throw new Error('webpage too large');
                 }
+
+                // console.log(textList);
+                let translatedTextList = []; // list of cached or translated (not include text w/o chinese)
+                for (let idx = 0; idx < textList.length; idx++) {
+                    // check if current in textList has chinese
+                    let segments = segment(textList[idx]);
+                    let hasChinese = false;
+                    segments.forEach((elem) => {
+                        if (elem.origin !== elem.result) {
+                            hasChinese = true;
+                        }
+                    });
+
+                    let currEnglishText = '';
+                    if (hasChinese) { // if the current has chinese
+                        currEnglishText = await checkCacheTranslateText(textList[idx]);
+                        translatedTextList.push([textList[idx], currEnglishText]);
+                    }
+                }
+                // console.log(translatedTextList);
+
+                // replace all the translated text in the html
+                let translatedHTML = response.allHTML;
+                for (let idx = 0; idx < translatedTextList.length; idx++) {
+                    translatedHTML = translatedHTML.replace(translatedTextList[idx][0], translatedTextList[idx][1])
+                }
+
+                // send translated/replaced html to content script
+                response = await chrome.tabs.sendMessage(activeTab.id, {
+                    'from': 'service-worker',
+                    'task': 'display translated html',
+                    'translatedHTML': translatedHTML
+                });
+
+                // respond to popup to inform results
+                sendResponse({
+                    'response': response.response
+                });
+
+                // mutation manager, content script sends to here
+                    // here translates
+                    // here respond with translated text
             }
-            // console.log(translatedTextList);
-
-            // replace all the translated text in the html
-            let translatedHTML = response.allHTML;
-            for (let idx = 0; idx < translatedTextList.length; idx++) {
-                translatedHTML = translatedHTML.replace(translatedTextList[idx][0], translatedTextList[idx][1])
+            catch (e) {
+                sendResponse({
+                    'response': e.toString()
+                })
+                console.error(e);
             }
-
-            // send translated/replaced html to content script
-            response = await chrome.tabs.sendMessage(activeTab.id, {
-                'from': 'service-worker',
-                'task': 'display translated html',
-                'translatedHTML': translatedHTML
-            });
-
-            // respond to popup to inform results
-            sendResponse({
-                'response': response.response
-            });
-
-            // mutation manager, content script sends to here
-                // here translates
-                // here respond with translated text
-        })();}
-        catch (e) {
-            console.error(e);
-            sendResponse({
-                'response': `Error occured: ${e}`
-            })
-        }
+        })();
     }
     else {
         throw new Error('service worker received unknown message');
