@@ -17,10 +17,19 @@
                 color: rgb(255, 255, 255);
                 border-radius: 3px;
             }
+            button {
+                border: none;
+                padding: 5px;
+                background-color: rgb(255, 105, 105, 0.8);
+                color: rgb(255, 255, 255);
+                border-radius: 3px;
+            }
+            button:hover {
+                background-color: rgb(255, 105, 105);
+            }
 
-            .notice {
+            .bottom-notice {
                 font-size: 11px;
-                margin: 7px;
             }
             .text-translation-box {
                 margin: 10px 8px 10px 20px;
@@ -31,6 +40,18 @@
 
             #all-text-container {
                 margin: 20px 15px 13px 15px;
+            }
+            #shortcut-notice {
+                float: left;
+                margin: 10px;
+            }
+            #translate-button {
+                float: right;
+                margin: 5px 15px;
+
+                /* ensure dimensions don't change while inside changes */
+                width: 116px;
+                height: 22px;
             }
         </style>
 
@@ -48,7 +69,9 @@
             <div class="text-translation-box" id="english-text">Loading...</div>
         </div>
 
-        <div class="notice">Open "Ctrl+Shift+Q"</div>
+        <div class="bottom-notice" id="shortcut-notice">Open "Ctrl+Shift+Q"</div>
+
+        <button class="bottom-notice" id="translate-button">Translate Entire Page</button>
 
         <!--For Chrome Extensions, JS has to be in seperate files, not embedded scripts-->
         <script src="popup.js"></script>

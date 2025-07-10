@@ -1,5 +1,5 @@
-import {pinyin, addDict, segment} from '/node_modules/pinyin-pro/dist/index.mjs';
-import ModernChineseDict from '/node_modules/@pinyin-pro/data/dist/modern.mjs';
+import {pinyin, addDict, segment} from './node_modules/pinyin-pro/dist/index.mjs';
+import ModernChineseDict from './node_modules/@pinyin-pro/data/dist/modern.mjs';
 addDict(ModernChineseDict);
 
 import azure_translation_api_key from '/API_KEY.js';
@@ -38,13 +38,56 @@ async function translateText(text) { // can't use axios to access azure translat
         const raw_data = await response.json();
         const returnedJson = JSON.stringify(raw_data, null, 4)
         const translatedText = raw_data[0].translations[0].text
-        console.log(`returned json: ${returnedJson}`);
+        // console.log(`returned json: ${returnedJson}`);
         console.log(`translated text: ${translatedText}`);
         return translatedText;
     }
     catch (e) {
         console.log(`Error: ${e}`)
         throw e;
+    }
+}
+
+async function checkCacheTranslateText(chinese_text) {
+    // check cache
+    let cachedTranslation = await chrome.storage.local.get(`chinese_${chinese_text}`);
+    cachedTranslation = cachedTranslation[`chinese_${chinese_text}`];
+
+    // if we found it in the cache
+    if (cachedTranslation !== undefined) {
+        console.log(`found cached translation chinese_${chinese_text} : ${cachedTranslation}`)
+        return cachedTranslation;
+    }
+    // if it's not in the cache, need to translate and add to cache
+    else {
+        // if there's an old pair in the curr idx, clear the old chinese -> english pair
+        let oldChinese = await chrome.storage.local.get(`idx_${cacheIndex}`);
+        oldChinese = oldChinese[`idx_${cacheIndex}`];
+        if (oldChinese !== undefined) {
+            await chrome.storage.local.remove(`chinese_${oldChinese}`);
+            console.log(`deleted old pair chinese_${oldChinese} to english`);
+        }
+
+        // replace old idx -> chinese pair w/ new pair
+        let english_text = await translateText(chinese_text);
+        await chrome.storage.local.set({
+            [`idx_${cacheIndex}`]:chinese_text
+        });
+        console.log(`cached idx_${cacheIndex}: ${chinese_text}`);
+
+        // add new chinese -> english pair
+        await chrome.storage.local.set({
+            [`chinese_${chinese_text}`]:english_text
+        });
+        console.log(`cached chinese_${chinese_text}: ${english_text}`);
+        cacheIndex++;
+        cacheIndex %= cacheLimit;
+
+        await chrome.storage.local.set({
+            'cacheIndex': cacheIndex
+        });
+
+        return english_text;
     }
 }
 
@@ -110,42 +153,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             // if not, just send the original text to the popup
 
             if (hasChinese == true) {
-                let cachedTranslation = await chrome.storage.local.get(`chinese_${chinese_text}`);
-                cachedTranslation = cachedTranslation[`chinese_${chinese_text}`];
-
-                // maybe could check length of returned object?
-                if (cachedTranslation !== undefined) { // if we found it in the cache
-                    english_text = cachedTranslation;
-                    console.log(`found cached translation chinese_${chinese_text} : ${english_text}`)
-                }
-                else { // if it's not in the cache, need to translate
-                    // clear the old chinese -> english pair
-                    let oldChinese = await chrome.storage.local.get(`idx_${cacheIndex}`);
-                    oldChinese = oldChinese[`idx_${cacheIndex}`];
-                    if (oldChinese !== undefined) {
-                        await chrome.storage.local.remove(`chinese_${oldChinese}`);
-                        console.log(`deleted old pair chinese_${oldChinese} to english`);
-                    }
-
-                    // replace old idx -> chinese pair w/ new pair
-                    english_text = await translateText(chinese_text);
-                    await chrome.storage.local.set({
-                        [`idx_${cacheIndex}`]:chinese_text
-                    });
-                    console.log(`cached idx_${cacheIndex}: ${chinese_text}`);
-
-                    // add new chinese -> english pair
-                    await chrome.storage.local.set({
-                        [`chinese_${chinese_text}`]:english_text
-                    });
-                    console.log(`cached chinese_${chinese_text}: ${english_text}`);
-                    cacheIndex++;
-                    cacheIndex %= cacheLimit;
-
-                    await chrome.storage.local.set({
-                        'cacheIndex': cacheIndex
-                    })
-                }
+                english_text = await checkCacheTranslateText(chinese_text);
             }
             else {
                 english_text = chinese_text;
@@ -161,8 +169,74 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             });
         })();
     }
-    else if (message.task === 'store all text') {
-        
+    else if (message.task === 'translate page' && message.from === 'popup') {
+        try {(async () => {
+            // popup send message here (set popup to 'loading...')
+                // here send message to content script
+                    // content script respond with allText
+                    // here translate allText and replace in the html
+                // here send another message to content script
+                    // content script display translated text
+                    // content script respond OK
+                // here respond OK to popup (tell popup stop 'loading...')
+
+            let queryOptions = { active: true, lastFocusedWindow: true };
+            let [activeTab] = await chrome.tabs.query(queryOptions); // brackets are for unpacking, like the braces for objects
+
+            let response = await chrome.tabs.sendMessage(activeTab.id, {
+                'from': 'service-worker',
+                'task': 'get all text'
+            });
+
+            let textList = response.textList;
+            // console.log(textList);
+            let translatedTextList = []; // list of cached or translated (not include text w/o chinese)
+            for (let idx = 0; idx < textList.length; idx++) {
+                // check if current in textList has chinese
+                let segments = segment(textList[idx]);
+                let hasChinese = false;
+                segments.forEach((elem) => {
+                    if (elem.origin !== elem.result) {
+                        hasChinese = true;
+                    }
+                });
+
+                let currEnglishText = '';
+                if (hasChinese) { // if the current has chinese
+                    currEnglishText = await checkCacheTranslateText(textList[idx]);
+                    translatedTextList.push([textList[idx], currEnglishText]);
+                }
+            }
+            // console.log(translatedTextList);
+
+            // replace all the translated text in the html
+            let translatedHTML = response.allHTML;
+            for (let idx = 0; idx < translatedTextList.length; idx++) {
+                translatedHTML = translatedHTML.replace(translatedTextList[idx][0], translatedTextList[idx][1])
+            }
+
+            // send translated/replaced html to content script
+            response = await chrome.tabs.sendMessage(activeTab.id, {
+                'from': 'service-worker',
+                'task': 'display translated html',
+                'translatedHTML': translatedHTML
+            });
+
+            // respond to popup to inform results
+            sendResponse({
+                'response': response.response
+            });
+
+            // mutation manager, content script sends to here
+                // here translates
+                // here respond with translated text
+        })();}
+        catch (e) {
+            console.error(e);
+            sendResponse({
+                'response': `Error occured: ${e}`
+            })
+        }
     }
     else {
         throw new Error('service worker received unknown message');

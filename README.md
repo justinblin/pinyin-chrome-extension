@@ -12,6 +12,9 @@ TODO
 
 - Put project into github, website, and resume
 
+Get the error system working
+Make sure it won't try to translate massive pages
+
 - Do the english translation
     - Make translation bidirectional
         - Should I make a whole different page instead of having dropdowns for the current page?
@@ -19,18 +22,8 @@ TODO
     - Add a function to translate the whole page and replace the html on the page
         - Have a button in the popup send message -> background -> content script
         - Content script grab all html, send to background
-            - Two options
-                - Grab everything inside html (how to know you got everything?)
-                - Just grab including html
         - Background translates everything, send back to content script
-            - Two options
-                - Should be fine to translate insides
-                - If it tries translating the html, could it break stuff if things like id's, classes, etc. are in Chinese?
-                    - Technically possible but almost no websites do
         - Content script replaces everything
-            - Two options
-                - Replace just the insides (how to know what to replace with what?)
-                - Replace everything including html itself
 
         - Current plan: content script grabs everything, background seperates the insides to translate and replace in-place, then content script replaces everything
             - Check what content script sees with textContent vs innerHTML

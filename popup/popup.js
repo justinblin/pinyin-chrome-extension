@@ -24,3 +24,27 @@ chrome.runtime.sendMessage(
         document.getElementById('english-text').textContent = english_text;
     }
 );
+
+function translatePage() {
+    let translateButton = document.getElementById('translate-button');
+    translateButton.textContent = 'Loading...';
+
+    chrome.runtime.sendMessage(
+        {
+            'from': 'popup',
+            'task': 'translate page'
+        },
+        ({response}) => {
+            console.log('popup received response:')
+            console.log(response);
+            if (response === 'success') {
+                translateButton.textContent = 'Translate Entire Page';
+            }
+            else {
+                translateButton.textContent = 'Error';
+            }
+        }
+    )
+}
+
+document.getElementById('translate-button').addEventListener('click', translatePage)

@@ -43,22 +43,50 @@ function getTextFromHTML(currNode, textList, print=false) {
             textList.push(currChildNode.data.trim())
         }
         // if looking at HTML element (ignore style and script tags)
-        else if (currChildNode.nodeType === Node.ELEMENT_NODE && currChildNode.localName != 'style' && currChildNode.localName != 'script') {
+        else if (currChildNode.nodeType === Node.ELEMENT_NODE && currChildNode.localName != 'style' && currChildNode.localName != 'script' && currChildNode.localName != 'textarea') {
             getTextFromHTML(currChildNode, textList, print);
         }
     }
 }
 
-let textList = [];
-getTextFromHTML(document.body, textList, true);
-
-
 // only send the full text when background asks for it, store it in the content script
 
 // since each page's full script is different, if user opens a new page (w/ new content script),
-// then go back to this page to click translate all, they get the results of the new page
+// then go back to this page to click translate all, they'd get the results of the new page (if used proactive approach)
     // TLDR send on-demand since proactive send only works for the most recent opened page
 
     // proactive send works for selected text because user always wants the most recently highlighted text
     // regardless of current active page (content script)
         // if selected text sent on-demand, it would only send most recently highlighted text for the CURRENT active page
+
+
+let textList = [];
+getTextFromHTML(document.body, textList, false);
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    console.log('content script received message:');
+    console.log(message);
+
+    if (message.task === 'get all text') {
+        if (textList.length < 200) {
+            sendResponse({
+                'response': 'retrieving all text',
+                'textList': textList,
+                'allHTML': document.body.innerHTML
+            });
+        }
+        else {
+            sendResponse({
+                'response': 'failed retrieving all text, too large'
+            })
+        }
+    }
+    else if (message.task === 'display translated html') {
+        // replace the translated text onto the screen
+        document.body.innerHTML = message.translatedHTML
+
+        sendResponse({
+            'response': 'success'
+        })
+    }
+})
