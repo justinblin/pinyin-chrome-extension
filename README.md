@@ -13,11 +13,11 @@ TODO
 - Put project into github, website, and resume
 
 Get the error system working (also expand the try catch to other parts of the extension)
-    get the error info to the popup if possible
-Make sure it won't try to translate massive pages
-    try to get some translation limits/timeout
+    ~~get the error info to the popup if possible~~
+~~Make sure it won't try to translate massive pages~~
+    ~~protect selection text too~~
     ~~in addition to the limits to the number of text nodes sent to the service worker (200?)~~
-        also add limits to how large each text node can be?
+        ~~also add limits to how large each text node can be?~~
 
 - Do the english translation
     - Make translation bidirectional

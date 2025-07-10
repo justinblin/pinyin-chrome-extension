@@ -110,63 +110,86 @@ let cacheIndex = 0; // store/retrieve cache index so it doesn't reset if the ser
         console.log(`retrieved cache index ${cacheIndex} from storage`);
     }
 })();
-const cacheLimit = 500;
+const cacheLimit = 3000;
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.log('background service worker received message:');
     console.log(message);
 
-    if (message.task === 'store selected text') {
-        chinese_text = message.selectedText;
-        pinyin_text = chinese_text;
-        segments = segment(message.selectedText); // seperate by each chinese phrase
+    if (message.task === 'store selected text' && message.from === 'content-script') {
+        try {
+            if (message.selectedText.length > 500) {
+                throw new Error(`selected text too long, ${message.selectedText.length} characters`)
+            }
+            chinese_text = message.selectedText;
 
-        // try to do pinyin only on the chinese text AKA preserve english text
-        hasChinese = false;
-        for (let idx = 0; idx < segments.length; idx++) {
-            if (segments[idx].origin != segments[idx].result) { // if the current section IS chinese AKA pinyin returns smth different
-                let temp = segments[idx].result+' '
-                if (idx != 0 && segments[idx-1].origin == segments[idx-1].result) { // if the prev space was english, add a space in front (always add a space behind for all the chinese)
-                    temp = ' '+segments[idx].result+' '
+            pinyin_text = chinese_text;
+            segments = segment(message.selectedText); // seperate by each chinese phrase
+
+            // try to do pinyin only on the chinese text AKA preserve english text
+            hasChinese = false;
+            for (let idx = 0; idx < segments.length; idx++) {
+                if (segments[idx].origin != segments[idx].result) { // if the current section IS chinese AKA pinyin returns smth different
+                    let temp = segments[idx].result+' '
+                    if (idx != 0 && segments[idx-1].origin == segments[idx-1].result) { // if the prev space was english, add a space in front (always add a space behind for all the chinese)
+                        temp = ' '+segments[idx].result+' '
+                    }
+
+                    pinyin_text = pinyin_text.replace(segments[idx].origin, temp); // put the pinyin in the right place
+
+                    hasChinese = true;
                 }
-
-                pinyin_text = pinyin_text.replace(segments[idx].origin, temp); // put the pinyin in the right place
-
-                hasChinese = true;
-            }
-        }
-
-        sendResponse({
-            'response': 'selected text successfully stored'
-        });
-    }
-    else if (message.task === 'popup') {
-        (async () => { // make the sure it doesn't send the english var to the popup before translation is finished
-            // only translate if detect Chinese text, otherwise don't waste the tokens
-
-            // if the text has chinese
-                // check if the current translation is in the cache (500 recent translations)
-                    // use the cache
-                // if not in the cache
-                    // do the translation
-                    // add the translated text to the cache
-            // if not, just send the original text to the popup
-
-            if (hasChinese == true) {
-                english_text = await checkCacheTranslateText(chinese_text);
-            }
-            else {
-                english_text = chinese_text;
-                console.log(`no chinese detected in "${chinese_text}"`)
             }
 
             sendResponse({
-                'response': 'sending chinese and pinyin',
-                'chinese_text': chinese_text,
-                'pinyin_text': pinyin_text,
-                'segments': segments,
-                'english_text': english_text
+                'response': 'selected text successfully stored'
             });
+        }
+        catch (e) {
+            sendResponse({
+                'response': e.toString()
+            })
+            console.error(e);
+            chinese_text = '选择内容太长';
+            pinyin_text = 'xuǎnzé nèiróng tài cháng';
+            english_text = '';
+        }
+    }
+    else if (message.task === 'popup' && message.from === 'popup') {
+        (async () => { // make the sure it doesn't send the english var to the popup before translation is finished
+            try {
+                // only translate if detect Chinese text, otherwise don't waste the tokens
+
+                // if the text has chinese
+                    // check if the current translation is in the cache (500 recent translations)
+                        // use the cache
+                    // if not in the cache
+                        // do the translation
+                        // add the translated text to the cache
+                // if not, just send the original text to the popup
+
+                if (hasChinese == true) {
+                    english_text = await checkCacheTranslateText(chinese_text);
+                }
+                else {
+                    english_text = chinese_text;
+                    console.log(`no chinese detected in "${chinese_text}"`)
+                }
+
+                sendResponse({
+                    'response': 'sending chinese and pinyin',
+                    'chinese_text': chinese_text,
+                    'pinyin_text': pinyin_text,
+                    'segments': segments,
+                    'english_text': english_text
+                });
+            }
+            catch (e) {
+                sendResponse({
+                    'response': e.toString()
+                })
+                console.error(e);
+            }
         })();
     }
     else if (message.task === 'translate page' && message.from === 'popup') {
@@ -192,8 +215,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 let textList = response.textList;
 
                 if (textList.length > 200) {
-                    console.log(`requested ${textList.length} text nodes`)
-                    throw new Error('webpage too large');
+                    throw new Error(`webpage too long, ${textList.length} text nodes`);
                 }
 
                 // console.log(textList);
@@ -207,6 +229,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                             hasChinese = true;
                         }
                     });
+
+                    if (textList[idx].length > 600) {
+                        throw new Error(`current text node too long, ${textList[idx].length} characters`)
+                    }
 
                     let currEnglishText = '';
                     if (hasChinese) { // if the current has chinese
