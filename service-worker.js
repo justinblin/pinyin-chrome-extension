@@ -214,7 +214,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
                 let textList = response.textList;
 
-                if (textList.length > 200) {
+                if (textList.length > 500) {
                     throw new Error(`webpage too long, ${textList.length} text nodes`);
                 }
 
